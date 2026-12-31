@@ -2,7 +2,7 @@
 
 A command line tool to transform multiple [Mermaid](https://mermaid.js.org) chart definition files in one pass into SVG images, and PNG images if you like.
 
-> **New in version 1.0:** The setup gets a lot simpler, and rendering is much faster. Charts are rendered directly with Mermaid 13, without a browser. You don´t have to install Playwright and download Chromium any more, and you can update Mermaid yourself. See how to [upgrade from version 0.2](#upgrade-from-version-02).
+> **New in version 1.0 (December 2026):** The setup gets a lot simpler, and rendering is much faster. Charts are rendered directly with Mermaid 13, without a browser. You don´t have to install Playwright and download Chromium any more, and you can update Mermaid yourself. See how to [upgrade from version 0.2](#upgrade-from-version-02).
 
 Write each chart into its own text file, for example `charts/decision.mmd`:
 

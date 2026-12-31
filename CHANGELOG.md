@@ -12,6 +12,10 @@ Versions that only changed the documentation or the help text (0.2.1 to 0.2.5) a
 
 ## [Unreleased]
 
+### Changed
+
+- add the date of version 1.0 to the README, which is also shown on npm
+
 ## [1.0.0] - 2026-12-31
 
 ### Added
