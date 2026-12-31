@@ -12,6 +12,8 @@ Versions that only changed the documentation or the help text (0.2.1 to 0.2.5) a
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-31
+
 ### Changed
 
 - add the date of version 1.0 to the README, which is also shown on npm
@@ -73,7 +75,8 @@ Versions that only changed the documentation or the help text (0.2.1 to 0.2.5) a
 
 - transform multiple Mermaid chart definition files into SVG images, and optionally PNG images
 
-[unreleased]: https://github.com/ulfschneider/mermaid-cli-batch/compare/v1.0.0...HEAD
+[unreleased]: https://github.com/ulfschneider/mermaid-cli-batch/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/ulfschneider/mermaid-cli-batch/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/ulfschneider/mermaid-cli-batch/compare/dd3ba31...v1.0.0
 [0.2.5]: https://github.com/ulfschneider/mermaid-cli-batch/compare/4727324...dd3ba31
 [0.2.0]: https://github.com/ulfschneider/mermaid-cli-batch/compare/0ceb380...31cf0ae
