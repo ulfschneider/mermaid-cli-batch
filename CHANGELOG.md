@@ -12,6 +12,8 @@ Versions that only changed the documentation or the help text (0.2.1 to 0.2.5) a
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
 ### Added
 
 - allow users to update Mermaid independent of the tool, with `npm install mermaid@latest`
@@ -67,7 +69,8 @@ Versions that only changed the documentation or the help text (0.2.1 to 0.2.5) a
 
 - transform multiple Mermaid chart definition files into SVG images, and optionally PNG images
 
-[unreleased]: https://github.com/ulfschneider/mermaid-cli-batch/compare/dd3ba31...HEAD
+[unreleased]: https://github.com/ulfschneider/mermaid-cli-batch/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/ulfschneider/mermaid-cli-batch/compare/dd3ba31...v1.0.0
 [0.2.5]: https://github.com/ulfschneider/mermaid-cli-batch/compare/4727324...dd3ba31
 [0.2.0]: https://github.com/ulfschneider/mermaid-cli-batch/compare/0ceb380...31cf0ae
 [0.1.1]: https://github.com/ulfschneider/mermaid-cli-batch/compare/47be561...0ceb380
