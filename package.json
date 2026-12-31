@@ -1,35 +1,46 @@
 {
   "name": "mermaid-cli-batch",
-  "version": "0.2.6",
+  "version": "0.2.5",
   "type": "module",
-  "description": "A command line tool to process multiple Mermaid chart definition files in one pass into SVG images.",
+  "description": "A command line tool to transform multiple Mermaid chart definition files in one pass into SVG and PNG images",
   "keywords": [
     "mermaid",
     "cli",
-    "batch"
+    "batch",
+    "diagram",
+    "chart",
+    "svg",
+    "png"
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/ulfschneider/mermaid-cli-batch"
+    "url": "git+https://github.com/ulfschneider/mermaid-cli-batch.git"
   },
   "license": "MIT",
   "author": "Ulf Schneider",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.17"
   },
-  "bin": "index.mjs",
+  "bin": {
+    "mermaid-cli-batch": "index.mjs"
+  },
   "scripts": {
-    "test": "node ./index.mjs --verbose --input tmp/*.mmd  --screenshot",
-    "help": "node ./index.mjs --help"
+    "test": "node --test test/cli.test.mjs release/release.test.mjs",
+    "release": "node release/release.mjs",
+    "preview": "node test/preview.mjs"
   },
   "dependencies": {
-    "chalk": "^5.5.0",
-    "command-line-args": "^6.0.1",
-    "command-line-usage": "^7.0.3",
-    "mermaid-isomorphic": "^3.0.4",
-    "nanoid": "^5.1.5"
+    "sharp": "^0.35.6"
   },
   "peerDependencies": {
-    "playwright": "^1.54.2"
+    "mermaid": ">=13.0.0"
+  },
+  "files": [
+    "index.mjs",
+    "CHANGELOG.md"
+  ],
+  "devDependencies": {
+    "@mermaid-js/layout-elk": "^13.0.0",
+    "mermaid": "^13.0.0"
   }
 }

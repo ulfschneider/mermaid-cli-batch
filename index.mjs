@@ -1,137 +1,222 @@
 #!/usr/bin/env node
-import * as fs from "node:fs";
-import * as path from "node:path";
-import chalk from "chalk";
-import { customAlphabet } from "nanoid";
-const nanoid = customAlphabet("abcdefghijklmnopqrstuvwxyz", 12);
-import { createMermaidRenderer } from "mermaid-isomorphic";
-import commandLineArgs from "command-line-args";
-import commandLineUsage from "command-line-usage";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseArgs, styleText } from "node:util";
+import mermaid from "mermaid";
 import pkg from "./package.json" with { type: "json" };
 
-const argDefinitions = [
-  { name: "help", alias: "h", type: Boolean, description: "Print the help" },
-  {
-    name: "input",
-    alias: "i",
-    type: String,
-    multiple: true,
-    description:
-      "The file or the files to process. Must be text files that contain each a Mermaid diagram definition. A glob description of the file locations is possible.",
-  },
-  {
-    name: "output",
-    alias: "o",
-    type: String,
-    description: "The output folder (optional)",
-  },
-  {
-    name: "screenshot",
-    alias: "s",
-    type: Boolean,
-    description: "Create a PNG screenshot of the diagram (optional)",
-  },
-  {
-    name: "verbose",
-    type: Boolean,
-    description: "Verbose logging (optional)",
-  },
-  {
-    name: "version",
-    alias: "V",
-    type: Boolean,
-    description: "Indicate the program version",
-  },
-];
+const OPTIONS = {
+  input: { type: "string", short: "i", multiple: true, default: [] },
+  output: { type: "string", short: "o" },
+  screenshot: { type: "boolean", short: "s" },
+  config: { type: "string", short: "c" },
+  verbose: { type: "boolean" },
+  help: { type: "boolean", short: "h" },
+  version: { type: "boolean", short: "V" },
+};
 
-const args = commandLineArgs(argDefinitions);
-const renderer = createMermaidRenderer();
+const HELP = `${pkg.name} version ${pkg.version}
 
-if (args.help) {
-  const usage = commandLineUsage([
-    {
-      header: `${pkg.name} version ${pkg.version}`,
-      content: `Process multiple mermaid chart definition files in one pass with the console.
+Transform multiple Mermaid chart definition files in one pass into SVG images.
 
-      Example:
-      npx mermaid-cli-batch --input *.mmd`,
-    },
-    { header: "Options", optionList: argDefinitions },
-  ]);
-  console.log(usage);
-} else if (args.version) {
-  console.log(`${pkg.name} version ${pkg.version}`);
+Usage:
+  npx mermaid-cli-batch --input "charts/*.mmd"
+
+Options:
+  -i, --input <files>    The files to process. Each file contains one Mermaid chart
+                         definition. Can be multiple files and glob patterns
+  -o, --output <folder>  The output folder. Without it, the images are written next
+                         to their chart definition files
+  -s, --screenshot       Write a PNG image in addition to the SVG image
+  -c, --config <file>    The Mermaid configuration, as a .json, .js or .mjs file
+      --verbose          Detailed logging
+  -h, --help             Print the help
+  -V, --version          Print the version
+
+The exit code is 1 if there was an error with at least one file, otherwise it is 0.`;
+
+// Crockford´s Base32 has no i, l, o and u, to avoid mix-ups with 1, 0 and v
+const BASE32 = "0123456789abcdefghjkmnpqrstvwxyz";
+const ID_LENGTH = 6;
+
+const PREFIX = `[${pkg.name}]`;
+
+function log(message) {
+  console.log(styleText("bold", PREFIX), message);
 }
 
-function escapeRegExp(string) {
-  //https://stackoverflow.com/a/6969486
-  return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // $& means the whole matched string
+function logProblem(color, message) {
+  const stream = process.stderr;
+  console.error(
+    styleText("bold", PREFIX, { stream }),
+    styleText(color, message, { stream }),
+  );
 }
 
-function writeLog(message) {
-  if (args.verbose) {
-    console.log(chalk.white.bold(`[${pkg.name}]`), message);
+function logError(message) {
+  logProblem("red", message);
+  process.exitCode = 1;
+}
+
+/**
+ * Calculate a short id from the chart definition. The same definition always gets the
+ * same id, to have reproducible images. Different ids are needed for different charts,
+ * because multiple SVG images can be embedded into a single HTML page.
+ */
+function createId(definition) {
+  // FNV-1a hash
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < definition.length; i++) {
+    hash = Math.imul(hash ^ definition.charCodeAt(i), 0x01000193);
   }
+  let id = "";
+  for (let i = 0; i < ID_LENGTH; i++) {
+    id += BASE32[(hash >>> (i * 5)) & 31];
+  }
+  return `mermaid-${id}`;
 }
 
-function enforceLog(message) {
-  console.log(chalk.white.bold(`[${pkg.name}]`), message);
-}
-
-async function writeOutput(chartDefinitionFileName, outputFileName) {
-  writeLog(`Transforming ${chartDefinitionFileName}`);
-
-  const chartDefinition = fs.readFileSync(chartDefinitionFileName).toString();
-  if (chartDefinition) {
-    const renderOutput = await renderer([chartDefinition], {
-      screenshot: args.screenshot,
-    });
-
-    if (renderOutput?.length) {
-      let chart = renderOutput.at(0)?.value?.svg;
-      const id = renderOutput.at(0)?.value?.id;
-      const screenshot = renderOutput.at(0)?.value?.screenshot;
-
-      if (chart) {
-        //nanoids
-        chart = chart.replace(
-          new RegExp(escapeRegExp(id), "g"),
-          `mermaid-${nanoid()}`,
-        );
-
-        //ensure the output folder exists
-        const outputLocation = path.parse(outputFileName);
-        fs.mkdirSync(outputLocation.dir, { recursive: true });
-
-        //write the svg
-        writeLog(`Writing ${outputFileName}.svg`);
-        fs.writeFileSync(outputFileName + ".svg", chart);
-
-        if (screenshot) {
-          //write the png
-          writeLog(`Writing ${outputFileName}.png`);
-          fs.writeFileSync(outputFileName + ".png", screenshot);
-        }
-
-        return;
-      }
+/**
+ * @param {String[]} inputs File names and glob patterns
+ * @returns {String[]} The file names, each file only once
+ */
+function findFiles(inputs) {
+  const files = new Map();
+  for (const input of inputs) {
+    // a file name can contain characters that have a meaning in patterns, like [ and ]
+    const found = fs.existsSync(input)
+      ? [input]
+      : fs
+          .globSync(input)
+          .filter((file) => fs.statSync(file).isFile())
+          .sort();
+    if (!found.length) {
+      logError(`No file found for ${input}`);
+    }
+    for (const file of found) {
+      files.set(path.resolve(file), file);
     }
   }
-  enforceLog(chalk.red(`Error transforming ${chartDefinitionFileName}`));
+  return [...files.values()];
 }
 
-async function processCharts() {
-  if (args.input) {
-    for (const chartDefinitionFileName of args.input) {
-      let inputLocation = path.parse(chartDefinitionFileName);
-      const outputLocation = args.output || inputLocation.dir;
+async function readConfig(fileName) {
+  let config;
+  if (path.extname(fileName) === ".json") {
+    config = JSON.parse(fs.readFileSync(fileName, "utf8"));
+  } else {
+    config = (await import(pathToFileURL(path.resolve(fileName)).href)).default;
+  }
+  if (typeof config !== "object" || config === null || Array.isArray(config)) {
+    throw new Error("the file has to provide an object");
+  }
+  return config;
+}
 
-      //output file name is without extension
-      const outputFileName = path.join(outputLocation, inputLocation.name);
+async function createPng(definition, id) {
+  // only loaded when needed, to start faster
+  const { default: sharp } = await import("sharp");
+  const { svg } = await mermaid.render(id, definition, {
+    config: { output: { cssVariables: false } },
+  });
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
 
-      await writeOutput(chartDefinitionFileName, outputFileName);
+async function transform(file, target, { screenshot, verbose }) {
+  if (verbose) {
+    log(`Transforming ${file}`);
+  }
+  const definition = fs.readFileSync(file, "utf8");
+  if (!definition.trim()) {
+    throw new Error("the file is empty");
+  }
+
+  const write = (extension, content) => {
+    if (verbose) {
+      log(`Writing ${target}${extension}`);
+    }
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target + extension, content);
+  };
+
+  const id = createId(definition);
+  const { svg, warnings } = await mermaid.render(id, definition);
+  for (const warning of warnings) {
+    logProblem("yellow", `${file}: ${warning.message}`);
+  }
+  write(".svg", svg);
+
+  if (screenshot) {
+    write(".png", await createPng(definition, id));
+  }
+}
+
+async function processCharts({ input, output, config: configFile, ...options }) {
+  let config = {};
+  if (configFile !== undefined) {
+    try {
+      config = await readConfig(configFile);
+    } catch (err) {
+      logError(`Error reading the configuration ${configFile}: ${err.message}`);
+      return;
+    }
+  }
+  // By default, Mermaid writes colors as CSS variables, which only browsers understand.
+  // With the values instead, the images look right in all programs.
+  mermaid.initialize({
+    ...config,
+    output: { cssVariables: false, ...config.output },
+  });
+
+  const sources = new Map();
+  for (const file of findFiles(input)) {
+    const { dir, name } = path.parse(file);
+    const target = path.join(output ?? dir, name);
+    const key = path.resolve(target);
+    if (sources.has(key)) {
+      logError(
+        `Error transforming ${file}: it would overwrite the image of ${sources.get(key)}`,
+      );
+      continue;
+    }
+    sources.set(key, file);
+
+    try {
+      await transform(file, target, options);
+    } catch (err) {
+      logError(`Error transforming ${file}: ${err.message}`);
     }
   }
 }
 
-await processCharts();
+function readArguments() {
+  const { values, positionals } = parseArgs({
+    options: OPTIONS,
+    allowPositionals: true,
+  });
+  // the shell replaces *.mmd by multiple file names, and only the first one belongs to --input
+  return { ...values, input: [...values.input, ...positionals] };
+}
+
+async function main() {
+  let args;
+  try {
+    args = readArguments();
+  } catch (err) {
+    logError(`${err.message}\nTo get a list of the options, use --help`);
+    return;
+  }
+
+  if (args.help) {
+    console.log(HELP);
+  } else if (args.version) {
+    console.log(`${pkg.name} version ${pkg.version}`);
+  } else if (!args.input.length) {
+    logError("There is no input\nTo get a list of the options, use --help");
+  } else {
+    await processCharts(args);
+  }
+}
+
+await main();
