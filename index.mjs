@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs, styleText } from "node:util";
+import boxDotLine from "box-dot-line";
 import mermaid from "mermaid";
 import pkg from "./package.json" with { type: "json" };
 
@@ -153,6 +154,9 @@ async function transform(file, target, { screenshot, verbose }) {
 }
 
 async function processCharts({ input, output, config: configFile, ...options }) {
+  // before the configuration is read, because it can add plugins as well
+  await mermaid.registerPlugins([boxDotLine]);
+
   let config = {};
   if (configFile !== undefined) {
     try {

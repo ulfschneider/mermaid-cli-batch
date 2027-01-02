@@ -30,6 +30,7 @@
     "preview": "node test/preview.mjs"
   },
   "dependencies": {
+    "box-dot-line": "^0.3.0",
     "sharp": "^0.35.6"
   },
   "peerDependencies": {

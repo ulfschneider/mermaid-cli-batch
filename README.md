@@ -118,6 +118,21 @@ flowchart LR
 A(["Start"]) --> B{"Decision"}
 ```
 
+## Box-dot-line diagrams
+
+> **New in version 1.1 (January 2027)**
+
+In addition to the chart types of Mermaid, the tool draws [box-dot-line](https://github.com/ulfschneider/box-dot-line) diagrams. They show software components, the data that flows between them, and who is calling whom. You don´t have to install or configure anything for it. Start the chart definition with `box-dot-line`, or with the short form `bdl`:
+
+```
+box-dot-line
+shop["Online shop"]
+1: shop *-> Billing : order
+2: Billing *-> shop : invoice
+```
+
+The arrow shows where the data goes, and the dot shows who is calling. See [how to write a diagram](https://github.com/ulfschneider/box-dot-line#write-a-diagram) for everything that is possible.
+
 ## PNG images
 
 PNG images have a transparent background and the same size as the chart. The text is drawn with the fonts that are installed on your computer. Small Linux systems, like some Docker images, have no fonts at all. Install one there, for example with `apt-get install fonts-liberation`.

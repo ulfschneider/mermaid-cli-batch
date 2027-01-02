@@ -12,6 +12,10 @@ Versions that only changed the documentation or the help text (0.2.1 to 0.2.5) a
 
 ## [Unreleased]
 
+### Added
+
+- draw [box-dot-line](https://github.com/ulfschneider/box-dot-line) diagrams, which show software components, the data that flows between them, and who is calling whom. No configuration is needed
+
 ## [1.0.1] - 2026-12-31
 
 ### Changed

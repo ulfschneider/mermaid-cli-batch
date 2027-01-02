@@ -1,0 +1,7 @@
+box-dot-line
+shop["Online shop"] {
+  Cart *-> Checkout
+}
+1: Checkout *<->> Billing : payment
+2: Billing *-> shop : invoice
+3: Warehouse *<- shop : new orders

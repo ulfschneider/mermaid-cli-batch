@@ -185,6 +185,22 @@ test("a configuration can add Mermaid extensions", (t) => {
   assert.deepEqual(run("-i", "chart.mmd", "-c", config), SILENT);
 });
 
+test("draws box-dot-line diagrams without a configuration", (t) => {
+  const { run, read } = setup(t, {
+    "long.mmd": "box-dot-line\nA *-> B : order\n",
+    "short.mmd": "bdl\nA *-> B : order\n",
+    "broken.mmd": "bdl\nA *->\n",
+  });
+  assert.deepEqual(run("-i", "long.mmd", "short.mmd"), SILENT);
+  for (const name of ["long.svg", "short.svg"]) {
+    assert.match(read(name), /class="[^"]*mermaid-box-dot-line/, name);
+    assert.match(read(name), /order/, name);
+  }
+  const { status, stderr } = run("-i", "broken.mmd");
+  assert.equal(status, 1);
+  assert.match(stderr, /Error transforming broken\.mmd: .*line 2/);
+});
+
 test("stops when the configuration is not usable", (t) => {
   const { run, exists } = setup(t, {
     "chart.mmd": GOOD,
