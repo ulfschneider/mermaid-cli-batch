@@ -1,6 +1,6 @@
 {
   "name": "mermaid-cli-batch",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "type": "module",
   "description": "A command line tool to transform multiple Mermaid chart definition files in one pass into SVG and PNG images",
   "keywords": [
